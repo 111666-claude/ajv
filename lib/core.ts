@@ -279,8 +279,10 @@ export default class Ajv {
   logger: Logger
   // shared external scope values for compiled functions
   readonly scope: ValueScope
-  readonly schemas: {[Key in string]?: SchemaEnv} = {}
-  readonly refs: {[Ref in string]?: SchemaEnv | string} = {}
+  // Mutable so AtomicPatternRegistry can install staging overlay maps and
+  // publish the committed maps in one synchronous step (see lib/registry).
+  schemas: {[Key in string]?: SchemaEnv} = {}
+  refs: {[Ref in string]?: SchemaEnv | string} = {}
   readonly formats: {[Name in string]?: AddedFormat} = Object.create(null)
   readonly RULES: ValidationRules
   readonly _compilations: Set<SchemaEnv> = new Set()
@@ -578,6 +580,49 @@ export default class Ajv {
       default:
         throw new Error("ajv.removeSchema: invalid parameter")
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // AtomicPatternRegistry transaction hooks (internal API used by
+  // lib/registry/atomic.ts). A batch is compiled against prototype-chained
+  // overlay maps; the published maps are only replaced at commit, so a bad
+  // pattern, an unresolvable/cyclic reference or a cancellation leaves the
+  // previously published registry untouched. The public addSchema/removeSchema
+  // semantics above are unchanged.
+  // -------------------------------------------------------------------------
+
+  // @internal Replace the live schema/ref maps (staging overlay or commit).
+  _atomicSetMaps(maps: {
+    schemas: {[Key in string]?: SchemaEnv}
+    refs: {[Ref in string]?: SchemaEnv | string}
+  }): void {
+    this.schemas = maps.schemas
+    this.refs = maps.refs
+  }
+
+  // @internal Create and meta-validate a staged SchemaEnv without publishing it.
+  _atomicPrepareEnv(schema: AnySchema, baseId?: string): SchemaEnv {
+    return this._addSchema(schema, false, baseId, this.opts.validateSchema, false)
+  }
+
+  // @internal Eagerly compile a staged env, constructing every RegExp in patterns.
+  _atomicCompileEnv(sch: SchemaEnv): AnyValidateFunction {
+    return this._compileSchemaEnv(sch)
+  }
+
+  // @internal
+  _atomicCacheGet(schema: AnySchema): SchemaEnv | undefined {
+    return this._cache.get(schema)
+  }
+
+  // @internal
+  _atomicCacheSet(schema: AnySchema, sch: SchemaEnv): void {
+    this._cache.set(schema, sch)
+  }
+
+  // @internal
+  _atomicCacheDelete(schema: AnySchema): void {
+    this._cache.delete(schema)
   }
 
   // add "vocabulary" - a collection of keywords

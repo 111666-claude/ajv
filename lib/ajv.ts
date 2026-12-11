@@ -68,3 +68,24 @@ export {JSONSchemaType} from "./types/json-schema"
 export {_, str, stringify, nil, Name, Code, CodeGen, CodeGenOptions} from "./compile/codegen"
 export {default as ValidationError} from "./runtime/validation_error"
 export {default as MissingRefError} from "./compile/ref_error"
+export {
+  AtomicPatternRegistry,
+  AtomicSchemaRegistry,
+  PatternRegistry,
+  AtomicBatchError,
+  AtomicCanceledError,
+  ATOMIC_REGISTRY_SNAPSHOT_KIND,
+} from "./registry/atomic"
+export type {
+  AtomicPatternEntry,
+  AtomicPatternEntriesInput,
+  AtomicBatchSpec,
+  AtomicBatchOptions,
+  AtomicBatchResult,
+  AtomicBatchPhase,
+  AtomicRegistrySnapshot,
+  AtomicRegistrySnapshotEntry,
+  AtomicRegistrySnapshotEngineOptions,
+  AtomicRegistryEvent,
+  AtomicRegistryEventListener,
+} from "./registry/atomic"
